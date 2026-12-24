@@ -133,6 +133,12 @@ func main() {
 		case "--no-tools", "-nt":
 			cfg.NoTools = true
 			recreateAgent(cfg)
+		case "--self-scope":
+			i++
+			if i < len(args) {
+				cfg.SelfScope = splitCommaList(args[i])
+				recreateAgent(cfg)
+			}
 		case "--list-models":
 			printAllModels()
 			goodbye()
@@ -658,6 +664,7 @@ func showHelp() {
 	fmt.Printf("  --tools <list>    Only enable these tools: read,write,edit,bash,grep,find,ls (-t)\n")
 	fmt.Printf("  --exclude-tools <list> Disable specific tools (-xt)\n")
 	fmt.Printf("  --no-tools        Disable all tools (text-only) (-nt)\n")
+	fmt.Printf("  --self-scope <p>  Self-iterate editable surface, comma-separated (default: agent,tools,config,session,llm,main.go,login.go,docs/pi-design.md)\n")
 	fmt.Printf("\n%sFile Arguments:%s\n", ANSICyan, ANSIReset)
 	fmt.Printf("  %s@file%s             Include file contents in the prompt\n", ANSIYellow, ANSIReset)
 	fmt.Printf("  %spiped stdin%s         cat file | pigo -p \"prompt\" merges stdin\n", ANSIYellow, ANSIReset)

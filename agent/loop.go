@@ -39,6 +39,8 @@ type Agent struct {
 	noTools     bool            // all tools disabled
 	toolInclude map[string]bool // --tools allowlist (nil = all)
 	toolExclude map[string]bool // --exclude-tools denylist
+	// selfScope is the self-iterate editable surface (nil = defaultSelfScope).
+	selfScope []string
 	// Responses-API server-side conversation state (store +
 	// previous_response_id). Only engaged after the server confirms it
 	// stored a response (respStoreOK); a provider that ignores `store`
@@ -132,6 +134,7 @@ func New(cfg *config.Config) *Agent {
 		noSession:      cfg.NoSession,
 		autoRepair:     cfg.AutoRepair,
 		messageIDs:     []string{},
+		selfScope:      cfg.SelfScope,
 	}
 	a.SetThinking(ThinkingLevel(cfg.ThinkingLevel))
 	a.applyToolFilter(cfg.Tools, cfg.ExcludeTools, cfg.NoTools)
@@ -914,6 +917,23 @@ func (a *Agent) runStandardLoop(ctx context.Context) (string, error) {
 				a.saveEntry("tool", fmt.Sprintf("%s tool: %s", reason, tu.Name), tu.ID)
 				continue
 			}
+			// Self-iteration editable surface: reject out-of-scope write/edit
+			// BEFORE running the tool (and before the edit diff preview, so the
+			// model sees the rejection as the tool result).
+			if tu.Name == "write" || tu.Name == "edit" {
+				path, _ := tu.Input["path"].(string)
+				if serr := a.checkSelfScope(path); serr != nil {
+					fmt.Fprintf(os.Stderr, "\n%s %s %s %s✗ %v%s\n",
+						ANSICyan, tu.Name, ANSIGray+path+ANSIReset, ANSIRed, serr, ANSIReset)
+					msg := "Error: " + serr.Error()
+					toolResults[i] = map[string]interface{}{
+						"type": "tool_result", "tool_use_id": tu.ID,
+						"content": msg,
+					}
+					a.saveEntry("tool", msg, tu.ID)
+					continue
+				}
+			}
 			// Tool header line
 			fmt.Fprintf(os.Stderr, "\n%s %s", ANSICyan, tu.Name)
 
@@ -1474,6 +1494,7 @@ func (a *Agent) buildSysPrompt() string {
 		contextInfo += "\n\n## Persistent Memory\n" + mem
 	}
 	sysPrompt := BuildSystemPromptWithDir(a.mode, contextInfo, a.cfg.WorkDir)
+	sysPrompt += a.selfScopePrompt()
 	if a.gitContext != "" {
 		sysPrompt += "\n\n" + a.gitContext
 	}
@@ -2108,6 +2129,8 @@ func (a *Agent) isMultimodalMain() bool {
 func (a *Agent) SelfIterate(ctx context.Context) error {
 	a.SetMode(ModeSelfIterate)
 	fmt.Println("🔁 Self-Iteration Mode — improving PiGo...")
+	fmt.Printf("   %sEditable surface: %s%s\n", ANSIGray, strings.Join(a.SelfScope(), ", "), ANSIReset)
+	fmt.Printf("   %sProtected (never editable): .env, ~/.pigo/, go.sum, pigo binaries, .git/%s\n", ANSIGray, ANSIReset)
 
 	var srcFiles []string
 	filepath.Walk(".", func(path string, info os.FileInfo, err error) error {

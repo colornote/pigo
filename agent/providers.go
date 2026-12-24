@@ -121,8 +121,8 @@ var DeepSeekProvider = Provider{
 			Pricing: llm.ModelPricing{InputPrice: 0.14, OutputPrice: 0.28, CacheHit: 0.014},
 		},
 		"deepseek-v4-pro[1m]": {
-			ID: "deepseek-v4-pro[1m]", Name: "V4 Pro 1M", Description: "长上下文",
-			Reasoning: true, ContextWindow: 1_000_000, MaxTokens: 384_000,
+			ID: "deepseek-v4-pro[1m]", Name: "V4 Pro 1M", Description: "长上下文 · 视觉输入",
+			Reasoning: true, Multimodal: true, ContextWindow: 1_000_000, MaxTokens: 384_000,
 			Pricing: llm.ModelPricing{InputPrice: 0.14, OutputPrice: 0.28, CacheHit: 0.014},
 		},
 		"deepseek-chat": {
@@ -168,8 +168,8 @@ var DeepSeekResponsesProvider = Provider{
 			Pricing: llm.ModelPricing{InputPrice: 0.14, OutputPrice: 0.28, CacheHit: 0.014},
 		},
 		"deepseek-v4-pro": {
-			ID: "deepseek-v4-pro", Name: "V4 Pro", Description: "更强 · Responses API",
-			Reasoning: true, ContextWindow: 1_000_000, MaxTokens: 384_000,
+			ID: "deepseek-v4-pro", Name: "V4 Pro", Description: "更强 · 视觉输入 · Responses API",
+			Reasoning: true, Multimodal: true, ContextWindow: 1_000_000, MaxTokens: 384_000,
 			Pricing: llm.ModelPricing{InputPrice: 0.28, OutputPrice: 0.56, CacheHit: 0.028},
 		},
 		// Official experimental vision model: image input arrives as
@@ -213,8 +213,8 @@ var OpenCodeGoProvider = Provider{
 			Pricing: llm.ModelPricing{InputPrice: 0.14, OutputPrice: 0.28, CacheHit: 0.0028},
 		},
 		"deepseek-v4-pro": {
-			ID: "deepseek-v4-pro", Name: "DeepSeek V4 Pro", Description: "更强推理",
-			Reasoning: true, ContextWindow: 1_000_000, MaxTokens: 384_000,
+			ID: "deepseek-v4-pro", Name: "DeepSeek V4 Pro", Description: "更强推理 · 视觉输入",
+			Reasoning: true, Multimodal: true, ContextWindow: 1_000_000, MaxTokens: 384_000,
 			Pricing: llm.ModelPricing{InputPrice: 0.435, OutputPrice: 0.87, CacheHit: 0.003625},
 		},
 		// Xiaomi MiMo V2.5 — multimodal (vision): reads images via the read

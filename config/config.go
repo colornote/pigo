@@ -31,6 +31,8 @@ type Config struct {
 	// --tools read,write   only these tools are available
 	// --exclude-tools bash disable specific tools
 	// --no-tools           disable all tools (text-only)
+	// --self-scope: editable surface override for self-iterate mode.
+	SelfScope    []string
 	Tools        []string
 	ExcludeTools []string
 	NoTools      bool
@@ -177,7 +179,22 @@ func Load() *Config {
 		WorkDir:       getEnv("PIGO_WORKDIR", ""),
 		MaxTurns:      getEnvInt("PIGO_MAX_TURNS", 50),
 		AutoRepair:    getEnvBool("PIGO_AUTOREPAIR"),
+		SelfScope:     splitList(getEnv("PIGO_SELF_SCOPE", "")),
 	}
+}
+
+// splitList splits a comma-separated env value into trimmed tokens.
+func splitList(s string) []string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // loadEnvFile reads KEY=VALUE pairs from a file and sets env vars

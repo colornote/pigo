@@ -79,12 +79,13 @@ pigo/
     - 配套 `list_agents`（列出子代理及其状态/文件）、`wait`（阻塞等待完成）、`resume`（从落盘结果恢复）
     - 权限继承主代理的 tool filter；上下文超长时子代理内部可先 compaction
 
-- [ ] **`/self` 可编辑面白名单（editable surface 边界）**
+- [x] **`/self` 可编辑面白名单（editable surface 边界）**
   - 动机：文章明确警告"若程序被允许编辑 OS，抽象边界即被打破；权限控制必须位于自改进循环之外"。当前 `/self` 可改整个仓库，风险面过大。
   - 实现要点：
-    - 默认只允许 `agent/ tools/ config/ session/ llm/ main.go docs/pi-design.md`；禁止 `.env`、`~/.pigo/`、`go.sum`、`pigo` 二进制
+    - 默认只允许 `agent/ tools/ config/ session/ llm/ main.go login.go docs/pi-design.md`；禁止 `.env`、`~/.pigo/`、`go.sum`、`pigo` 二进制
     - 白名单写入 system prompt（self-iterate 模式）；越界路径的 write/edit 工具直接拒绝
     - `--self-scope <dir>` 覆盖（默认仍是保守白名单）
+  - 落地（`agent/scope.go`）：`checkSelfScope()` 在 self-iterate 模式下于 `write`/`edit` 执行前拦截（返回 tool_result 错误而非执行）；路径先 `filepath.Clean` + 解析 symlink（含最长存在祖先），按路径组件做前缀匹配，避免 `agentX/` 与 symlink 逃逸；保护路径（`.env`/`.env.*`、`~/.pigo/`、`go.sum`、`pigo`/`pigo.bak-*`、`.git/`）即使 `--self-scope .` 也始终拒绝。白名单/保护清单注入 self-iterate system prompt，`SelfIterate()` 启动时打印；`--self-scope a,b`（或 `PIGO_SELF_SCOPE`）覆盖默认清单，`--no-*` 之外的 normal/auto-repair 模式不受限。测试：`agent/scope_test.go`（默认/覆盖/保护/symlink/模式）。
 
 - [ ] **失败案例保留与回顾（负结果优先）**
   - 动机：文章 Future Challenges #3 —— 学习失败是压缩任务搜索空间的最好方式，harness 应让失败尝试易于保存。session JSONL 已天然保留失败历史，但目前 `/repair` 不回顾。
